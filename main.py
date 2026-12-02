@@ -2,7 +2,7 @@ import cv2
 import mediapipe as mp
 from exercises.biceps_curl import BicepsCurlPreprocessor
 from exercises.lateral_raise import LateralRaisePreprocessor
-
+#Allahumme yarab
 # ==========================================
 # 1. AYARLAR
 # ==========================================
