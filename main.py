@@ -17,8 +17,8 @@ elif SECILI_HAREKET == "LATERAL_RAISE":
 # 2. KAMERA VE MEDIAPIPE BAŞLATMA
 # ==========================================
 # IP kameran takılıysa buraya IP adresini koyabilirsin
-url ="https://192.168.137.213:8080/video"
-cap = cv2.VideoCapture(url)
+url ="https://10.80.25.194:8080/video"
+cap = cv2.VideoCapture(0)
 
 mp_pose = mp.solutions.pose
 pencere_adi = f'Yapay Zeka Koc - OOP Mimari - {SECILI_HAREKET}'
@@ -47,11 +47,12 @@ with mp_pose.Pose(min_detection_confidence=0.5, min_tracking_confidence=0.5) as 
         if results.pose_landmarks:
             # --- HAREKET: BICEPS CURL ---
             if SECILI_HAREKET == "BICEPS_CURL":
-                bilek_aci, biceps_aci, yercekimi_aci, noktalar, vis = preprocessor.process_frame(
+                bilek_aci, biceps_aci, yercekimi_aci, noktalar, vis, features = preprocessor.process_frame(
                     results.pose_landmarks.landmark, w, h)
 
-                px_omuz, px_dirsek, px_bilek, px_parmak = noktalar["omuz"], noktalar["dirsek"], noktalar["bilek"], \
-                noktalar["parmak"]
+                px_omuz, px_dirsek, px_bilek, px_parmak = (
+                    noktalar["omuz"], noktalar["dirsek"], noktalar["bilek"], noktalar["parmak"]
+                )
                 if vis["omuz"] and vis["dirsek"]: cv2.line(frame, px_omuz, px_dirsek, (0, 255, 0), 5)
                 if vis["dirsek"] and vis["bilek"]: cv2.line(frame, px_dirsek, px_bilek, (0, 255, 0), 5)
                 if vis["bilek"] and vis["parmak"]: cv2.line(frame, px_bilek, px_parmak, (0, 255, 0), 5)
@@ -59,12 +60,33 @@ with mp_pose.Pose(min_detection_confidence=0.5, min_tracking_confidence=0.5) as 
                                  [vis["omuz"], vis["dirsek"], vis["bilek"], vis["parmak"]]):
                     if v: cv2.circle(frame, pt, 6, (0, 0, 255), -1)
 
-                cv2.putText(frame, f"1. Isaret Parmagi Acisi: {int(bilek_aci) if bilek_aci else '-'}", (20, 60),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
-                cv2.putText(frame, f"2. On Kol/Ust Kol Acisi: {int(biceps_aci) if biceps_aci else '-'}", (20, 100),
+
+                def fmt_deg(val):
+                    return f"{int(val)}" if val is not None else "-"
+
+
+                def fmt_f(val):
+                    return f"{val:+.2f}" if val is not None else "-"
+
+
+                # --- ESKİ 3 AÇI ---
+                cv2.putText(frame, f"1. Bilek Acisi: {fmt_deg(bilek_aci)}", (20, 40),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
-                cv2.putText(frame, f"3. Omuz/Dirsek Y Dikligi: {int(yercekimi_aci) if yercekimi_aci else '-'}",
-                            (20, 140), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
+                cv2.putText(frame, f"2. Biceps Acisi: {fmt_deg(biceps_aci)}", (20, 80),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
+                cv2.putText(frame, f"3. Yercekimi Acisi: {fmt_deg(yercekimi_aci)}", (20, 120),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2)
+
+                # --- YENİ 6 PİVOTLU KOORDİNAT ---
+                cv2.putText(frame,
+                            f"4. Norm Dirsek (x,y): ({fmt_f(features['dirsek_x'])}, {fmt_f(features['dirsek_y'])})",
+                            (20, 170), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (255, 255, 0), 2)
+                cv2.putText(frame,
+                            f"5. Norm Bilek  (x,y): ({fmt_f(features['bilek_x'])}, {fmt_f(features['bilek_y'])})",
+                            (20, 210), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (255, 255, 0), 2)
+                cv2.putText(frame,
+                            f"6. Norm Parmak (x,y): ({fmt_f(features['parmak_x'])}, {fmt_f(features['parmak_y'])})",
+                            (20, 250), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (255, 255, 0), 2)
 
             # --- HAREKET: LATERAL RAISE ---
             elif SECILI_HAREKET == "LATERAL_RAISE":
